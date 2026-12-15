@@ -1,6 +1,6 @@
 # PeopleTray OHS endpoints - facts verified live 2026-10-11
 source: https://api-peopletray.azurewebsites.net
-auth: {header: X-API-Key, key_file: "C:\\claude\\PeopleTray DAS\\reference\\PT API Key for NMG.txt", key_is_on: line 2}
+auth: {header: X-API-Key, key_file: "C:\\claude\\NMG PeopleTray DAS\\reference\\PT API Key for NMG.txt", key_is_on: line 2}
 swagger: /swagger/docs/v1   # 217 paths
 endpoints:
   /api/v2/powerbi/events:          {params: [fromDate, toDate], rows_jul25_sep26: 138}

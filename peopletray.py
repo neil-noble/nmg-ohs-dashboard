@@ -8,7 +8,7 @@ from pathlib import Path
 
 BASE_URL = "https://api-peopletray.azurewebsites.net"
 # Shared with the other NMG projects; the key is on line 2, under a label line.
-KEY_FILE = Path(r"C:\claude\PeopleTray DAS\reference\PT API Key for NMG.txt")
+KEY_FILE = Path(r"C:\claude\NMG PeopleTray DAS\reference\PT API Key for NMG.txt")
 ATTEMPTS = 4
 
 
