@@ -1,12 +1,15 @@
 """Build docs/index.html from live PeopleTray data."""
+import hashlib
 import json
 import os
+import re
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import eomhours
 import fetch
+import lock
 import metrics
 import periods
 import render
@@ -15,6 +18,24 @@ import webcharts
 ROOT = Path(__file__).parent
 OUTPUT = ROOT / "docs" / "index.html"
 OZLAND_NAME = "ozland.html"          # read by the ERT dashboard; published beside index.html
+# The page published to the public site: index.html locked with the shared NMG team password
+# (Neil, 2026-12-18). ozland.html stays open: the ERT dashboard reads it and it holds no names.
+LOCKED_NAME = "locked.html"
+LOCK_KEY = "nmg-ohs-pw"
+LOCK_BLURB = "Health and safety performance for Garden Gully. Enter the team password to open it."
+_AS_AT = re.compile(r"Data as at</span><b>[^<]*")
+
+
+def fingerprint(html):
+    """What the page says, ignoring its 'Data as at' time: the workflow skips a publish when the
+    live page's fingerprint matches (the ciphertext differs on every build, so it cannot be compared)."""
+    return hashlib.sha256(_AS_AT.sub("Data as at</span><b>", html).encode("utf-8")).hexdigest()
+
+
+def write_locked(html, folder, password):
+    page = lock.locked_page(html, password, "NMG Health & Safety Performance", LOCK_BLURB, LOCK_KEY)
+    page = page.replace("<head>", f"<head>\n<!-- content-sha256:{fingerprint(html)} -->", 1)
+    (Path(folder) / LOCKED_NAME).write_text(page, encoding="utf-8")
 # The page rebuilds every 5 minutes, but it signs in to PeopleTray's web app as Neil at most once
 # every 30 (2026-10-22): in between, the last sign-in's figures are reused from this cache.
 WEB_CACHE_AGE = timedelta(minutes=30)
@@ -28,7 +49,13 @@ def build(raw, today, generated, out_path=OUTPUT):
     report = metrics.build_report(raw, today, generated)
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(render.render(report), encoding="utf-8")
+    html = render.render(report)
+    out_path.write_text(html, encoding="utf-8")
+    password = os.environ.get("TEAM_PASSWORD", "").strip()
+    if password:
+        write_locked(html, out_path.parent, password)
+    elif os.environ.get("GITHUB_ACTIONS"):
+        sys.exit("TEAM_PASSWORD is not set: the dashboard cannot be locked, so it is not published")
     (out_path.parent / OZLAND_NAME).write_text(render.render_ozland(report), encoding="utf-8")
     return report
 

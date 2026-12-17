@@ -33,7 +33,7 @@ jobs:
 
       - name: Run tests
         run: |
-          python -m pip install --quiet pytest pyyaml==6.0.2
+          python -m pip install --quiet pytest pyyaml==6.0.2 cryptography==50.0.2
           python -m pytest -q
 
       # The rates match the EOM report (Neil, 2026-11-07): the months it has sent use the hours
@@ -85,6 +85,8 @@ jobs:
           PT_API_KEY: ${{ secrets.PT_API_KEY }}
           PT_WEB_USERNAME: ${{ secrets.PT_WEB_USERNAME }}
           PT_WEB_PASSWORD: ${{ secrets.PT_WEB_PASSWORD }}
+          # The shared NMG team password: index.html is published locked (Neil, 2026-12-18).
+          TEAM_PASSWORD: ${{ secrets.TEAM_PASSWORD }}
 
       - name: Save the web figures
         if: steps.web.outputs.fresh != 'true' && hashFiles('.webcache/web.json') != ''
@@ -109,12 +111,14 @@ jobs:
           # 5-minute builds change nothing else, and each push costs the site a Pages run.
           same() { cmp -s <(sed 's|Data as at</span><b>[^<]*|Data as at</span><b>|' "$1") \
                           <(sed 's|Data as at</span><b>[^<]*|Data as at</span><b>|' "$2"); }
-          if same docs/index.html /tmp/nmg-ohs-site/index.html \
+          # index.html is encrypted (new ciphertext every build): compare the plaintext fingerprints.
+          fp() { grep -o 'content-sha256:[0-9a-f]*' "$1" 2>/dev/null || true; }
+          if [ "$(fp docs/locked.html)" = "$(fp /tmp/nmg-ohs-site/index.html)" ] \
              && same docs/ozland.html /tmp/nmg-ohs-site/ozland.html; then
             echo "Dashboard unchanged since the last publish - not pushing."
             exit 0
           fi
-          cp docs/index.html /tmp/nmg-ohs-site/index.html
+          cp docs/locked.html /tmp/nmg-ohs-site/index.html
           # The ERT dashboard reads its Ozland chart from this page.
           cp docs/ozland.html /tmp/nmg-ohs-site/ozland.html
           cd /tmp/nmg-ohs-site

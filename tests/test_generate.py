@@ -72,3 +72,18 @@ def test_a_failed_sign_in_does_not_overwrite_the_cache(tmp_path):
 
     assert generate_dashboard.read_web_charts(broken, cache, now) == (None, "sign-in rejected")
     assert cache.read_text(encoding="utf-8") == "not json"
+
+
+def test_published_page_is_locked_and_fingerprinted(tmp_path):
+    import lock
+    import generate_dashboard as g
+    html = '<html><head></head><body><div class="slicer"><span>Data as at</span><b>1 Dec 09:00</b></div>Jo BLOGGS</body></html>'
+    g.write_locked(html, tmp_path, "pw-123")
+    page = (tmp_path / g.LOCKED_NAME).read_text(encoding="utf-8")
+    assert "Jo BLOGGS" not in page and "Team password" in page
+    payload = __import__("json").loads(page.split("const P=", 1)[1].split(", K=", 1)[0])
+    assert lock.decrypt(payload, "pw-123") == html
+    # A rebuild that only moves the 'Data as at' time keeps the fingerprint, so nothing is pushed.
+    later = html.replace("1 Dec 09:00", "1 Dec 09:05")
+    assert f"content-sha256:{g.fingerprint(later)}" in page
+    assert g.fingerprint(later.replace("BLOGGS", "SMITH")) != g.fingerprint(html)
