@@ -54,8 +54,6 @@ def build(raw, today, generated, out_path=OUTPUT):
     password = os.environ.get("TEAM_PASSWORD", "").strip()
     if password:
         write_locked(html, out_path.parent, password)
-    elif os.environ.get("GITHUB_ACTIONS"):
-        sys.exit("TEAM_PASSWORD is not set: the dashboard cannot be locked, so it is not published")
     (out_path.parent / OZLAND_NAME).write_text(render.render_ozland(report), encoding="utf-8")
     return report
 
@@ -184,6 +182,8 @@ def warnings(report, web_error=None, eom_error=None):
 
 
 def main():
+    if os.environ.get("GITHUB_ACTIONS") and not os.environ.get("TEAM_PASSWORD", "").strip():
+        sys.exit("TEAM_PASSWORD is not set: the dashboard cannot be locked, so it is not published")
     today = periods.today_perth()
     raw = fetch.fetch_all(today)
     raw["web_charts"], raw["web_error"] = read_web_charts(cache=os.environ.get("WEB_CACHE"))
