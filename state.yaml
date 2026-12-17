@@ -48,3 +48,10 @@ roster_rules_2026_11_14: >
   Rules: CLAUDE.md 'PeopleTray roster rules'.
 pages_artifact_race_2026_11_24: >
   nmg-ohs-site Publish to Pages failed ~1 in 4 runs 2026-11-20..24 ("Found 0 artifact(s)" - deploy-pages asked before GitHub listed the just-uploaded artifact) -> run-failed emails. Fix ae752aa in nmg-ohs-site pages.yml: sleep 10, deploy (continue-on-error), on failure sleep 20 + retry once. First run green. Same fix in nmg-mobs-site (411ec63).
+team_password_2026_12_18: >
+  (Neil) dashboard locked with the shared NMG team password (repo secret TEAM_PASSWORD, from NMG MSMS Tracker/private/team-code.txt).
+  generate_dashboard writes plain docs/index.html (gitignored) + docs/locked.html (lock.py, same scheme as Mobs/PHMP; sessionStorage
+  key nmg-ohs-pw keeps the 5-min reload open); workflow publishes locked.html as the site's index.html. Unchanged-page skip compares
+  the '<!-- content-sha256:... -->' plaintext fingerprint (ciphertext differs every build). ozland.html stays OPEN (ERT ozland.py reads it;
+  counts only). main() exits in Actions without TEAM_PASSWORD. Verified: run 50169759812 green, live URL shows lock, unlocks inside Wix
+  /nmg-ohs incl. the embedded ERT frame (4660px). Rotate = gh secret set TEAM_PASSWORD --repo neil-noble/nmg-ohs-dashboard + dispatch.
