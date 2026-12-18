@@ -98,8 +98,6 @@ svg .cat{font-size:12px;fill:var(--ink)}
 svg .val{font-size:14px;font-weight:700}
 details{margin-top:8px;font-size:12px}
 details summary{cursor:pointer;color:var(--river)}
-.v.ert{padding:0;background:#fff;overflow:hidden}
-.v.ert iframe{display:block;width:100%;height:4200px;border:0}
 .band{grid-column:1/-1;background:var(--navy);color:#fff;border-radius:4px;padding:9px 14px;
 margin-top:8px;border-left:6px solid var(--pale-gold)}
 .band h2{margin:0;font-size:17px;font-weight:700;letter-spacing:.01em}
@@ -652,27 +650,12 @@ def _ozland_ert(report):
                    sub=f"{start} to {days[-1]['label']}, financial year to date")
 
 
-# The frame starts tall enough for the whole ERT page; once it loads, it is resized to its content.
-# Reading the framed page's height needs the same origin, which the two github.io sites share.
-ERT_FIT_SCRIPT = """<script>(function(){var f=document.getElementById("ert-frame");
-function fit(){try{var d=f.contentDocument;if(d&&d.body){f.style.height=d.documentElement.scrollHeight+"px";}}
-catch(e){}}f.addEventListener("load",function(){fit();try{new ResizeObserver(fit).observe(f.contentDocument.body);}
-catch(e){}});window.addEventListener("resize",fit);})();</script>"""
-
-
 # Reload every 5 minutes while the page is open, so a viewer sees each new build (Neil,
-# 2026-10-22); the framed ERT dashboard reloads with it. A hidden tab waits and reloads when it
+# 2026-10-22). A hidden tab waits and reloads when it
 # is looked at again.
 RELOAD_SCRIPT = """<script>(function(){var start=Date.now();function check(){if(!document.hidden&&
 Date.now()-start>=300000)location.reload();}setInterval(check,30000);
 document.addEventListener("visibilitychange",check);})();</script>"""
-
-
-def _ert_dashboard():
-    """The NMG CPO ERT dashboard, live, exactly as its own site shows it (Neil, 2026-10-22)."""
-    return (f'<section id="ert-dashboard" class="v ert" style="--span:12">'
-            f'<iframe id="ert-frame" src="{escape(config.ERT_SITE_URL)}" '
-            'title="NMG CPO ERT dashboard"></iframe></section>' + ERT_FIT_SCRIPT)
 
 
 def _open_workflows(report):
@@ -715,8 +698,8 @@ def _sub(ident, title, blurb):
 
 
 def render(report):
-    # Summary up top, then two sections (Neil, 2026-10-21): Health & Safety, split into leading
-    # and lagging indicators, and Emergency Response.
+    # Summary up top, then Health & Safety, split into leading and lagging indicators (Neil,
+    # 2026-10-21). The Emergency Response section (the framed ERT dashboard) was removed 2026-12-18.
     side = f'<div class="col">{_injury_classes(report)}{_event_mix(report)}</div>'
     main = "".join((
         _notice(report), _kpis(report),
@@ -728,18 +711,14 @@ def render(report):
         _sub("lagging", "Lagging indicators", "outcomes: events, injuries and frequency rates"),
         _trends(report), _table(report), side, _event_trend(report), _event_status(report),
         _injuries(report), _open_incidents(report), _close_out(report),
-        _band("emergency-response", "Emergency Response",
-              "The NMG CPO ERT dashboard, live: roster coverage, competencies, training and the "
-              "Ozland obligation"),
-        _ert_dashboard(),
         _footer(), RELOAD_SCRIPT))
     return _page("NMG Health &amp; Safety Performance", _header(report), main)
 
 
 def render_ozland(report):
-    """The Ozland ERT obligation on a page of its own. It left the main page when Emergency
-    Response became the ERT dashboard, but the ERT dashboard draws its Ozland chart from this
-    page (its ozland.py), so it is still built here, where the roster join is done."""
+    """The Ozland ERT obligation on a page of its own, not linked from the main page. The ERT
+    dashboard draws its Ozland chart from this page (its ozland.py), so it is still built here,
+    where the roster join is done."""
     return _page("NMG Ozland ERT Obligation", _header(report), _ozland_ert(report))
 
 

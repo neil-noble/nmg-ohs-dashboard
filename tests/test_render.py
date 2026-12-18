@@ -21,11 +21,12 @@ def page(report):
 def test_is_a_complete_self_contained_document(page):
     assert page.startswith("<!doctype html>")
     assert page.rstrip().endswith("</html>")
-    # The one thing from outside is the ERT dashboard's frame. Two scripts: one sizes that
-    # frame, one reloads the page every 5 minutes.
-    assert page.count("<script") == 2 and "ert-frame" in render.ERT_FIT_SCRIPT
+    # Nothing from outside (the framed ERT dashboard was removed 2026-12-18). One script: it
+    # reloads the page every 5 minutes.
+    assert page.count("<script") == 1
     assert render.RELOAD_SCRIPT in page and "300000" in render.RELOAD_SCRIPT
-    assert re.findall(r'(?:src|href)="(https?://[^"]+)"', page) == [config.ERT_SITE_URL]
+    assert re.findall(r'(?:src|href)="(https?://[^"]+)"', page) == []
+    assert "<iframe" not in page
     assert "<img" not in page                      # no logo: the Wix page above already carries it
 
 
@@ -204,10 +205,11 @@ def test_no_overdue_ranking_of_actionees(page):
     assert "overdue-history" not in page and "Most overdue actions" not in page
 
 
-def test_emergency_response_is_the_live_ert_dashboard(page):
-    section = section_of(page, "ert-dashboard")
-    assert f'<iframe id="ert-frame" src="{config.ERT_SITE_URL}"' in section
-    for gone in ('id="ert-shortfalls"', 'id="ozland-ert"', "Emergency Services non-conformances"):
+def test_no_ert_information_on_the_page(page):
+    # Neil, 2026-12-18: remove the ERT information from the OHS dashboard.
+    for gone in ('id="emergency-response"', 'id="ert-dashboard"', "ert-frame", "nmg-ert-site",
+                 ">Emergency Response<", 'id="ert-shortfalls"', 'id="ozland-ert"',
+                 "Emergency Services non-conformances"):
         assert gone not in page
 
 
@@ -242,13 +244,11 @@ def test_visuals_sit_under_their_section(page):
     lagging = ("rate-trends", "rate-trend-mining", "rate-trend-exploration", "rate-trend-combined",
                "event-table", "injury-classes", "event-mix", "event-trend",
                "event-status", "injury-analysis", "open-incidents")
-    emergency = ("ert-dashboard",)
     assert all(at(v) < at("health-safety") for v in summary)
-    assert at("health-safety") < at("leading") < at("lagging") < at("emergency-response")
+    assert at("health-safety") < at("leading") < at("lagging")
     assert all(at("leading") < at(v) < at("lagging") for v in leading)
-    assert all(at("lagging") < at(v) < at("emergency-response") for v in lagging)
-    assert all(at("emergency-response") < at(v) for v in emergency)
-    assert ">Health &amp; Safety<" in page and ">Emergency Response<" in page
+    assert all(at("lagging") < at(v) for v in lagging)
+    assert ">Health &amp; Safety<" in page
     assert ">Leading indicators<" in page and ">Lagging indicators<" in page
 
 
@@ -317,4 +317,4 @@ def test_close_out_pies_for_nmg_and_ozland():
     ozland = section_of(page, "close-out-ozland")
     assert "No incidents closed." in ozland
     assert page.index('id="open-incidents"') < page.index('id="close-out-nmg"') < page.index(
-        'id="close-out-ozland"') < page.index('id="emergency-response"')
+        'id="close-out-ozland"') < page.index("<footer>")
