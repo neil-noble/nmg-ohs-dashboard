@@ -55,3 +55,8 @@ team_password_2026_12_18: >
   the '<!-- content-sha256:... -->' plaintext fingerprint (ciphertext differs every build). ozland.html stays OPEN (ERT ozland.py reads it;
   counts only). main() exits in Actions without TEAM_PASSWORD. Verified: run 50169759812 green, live URL shows lock, unlocks inside Wix
   /nmg-ohs incl. the embedded ERT frame (4660px). Rotate = gh secret set TEAM_PASSWORD --repo neil-noble/nmg-ohs-dashboard + dispatch.
+ert_removed_2026_12_18: >
+  (Neil) 'remove the ERT information'. Emergency Response band + ERT iframe (ERT_FIT_SCRIPT, .v.ert CSS, config.ERT_SITE_URL)
+  deleted; page ends at Incident close-out + footer. ozland.html STILL built/published (ERT ozland.py reads it), not linked.
+  test_no_ert_information_on_the_page pins it. Verified live + inside Wix /nmg-ohs. Wix frame still fixed 7622px: desktop content
+  now ~4975px (blank below), 980px phone layout ~9007px (scrolls inside frame) - frame height is a manual Wix editor change.
